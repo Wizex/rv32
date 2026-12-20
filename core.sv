@@ -18,10 +18,13 @@ module core (
     );
 
     logic [31:0] data;
+    logic we, wd;
 
     dram dram(
         .clk(clk),
         .a(pc.pc),
+        .we(we),
+        .wd(wd),
         .rd(data)
     );
 
@@ -39,6 +42,11 @@ module core (
     always_ff @(posedge clk) begin
         // lw
         if (instr[6:0] == 'b11) begin
+            a1 <= instr[19:15];
+            assign ram = rd1 + instr[31:20];
+            dram.a <= ram;
+        end
+        else if (instr[6:0] == 'b0100011) begin
             a1 <= instr[19:15];
             assign ram = rd1 + instr[31:20];
             dram.a <= ram;
