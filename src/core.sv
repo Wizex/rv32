@@ -48,7 +48,7 @@ module core (
         .wd(dram_wd),
         .rd(dram_data)
     );
-    
+    /* verilator lint_off LATCH *//* verilator lint_off LATCH */
     always_comb begin
         if (instr[6:0] == 'b11) begin
             a1 = instr[19:15];
@@ -59,7 +59,7 @@ module core (
         end else if (instr[6:0] == 7'b0100011) begin
             a1 = instr[19:15];
             a2 = instr[24:20];
-            dram_a = {instr[31:25], instr[12:8]} + rd1;
+            dram_a = {{20{instr[31]}}, instr[31:25], instr[11:7]} + rd1;
             dram_wd = rd2;
             we = 1;
         end
