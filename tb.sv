@@ -5,19 +5,18 @@ module tb;
 
     always #5 clk = ~clk;
 
+    logic [31:0] instructions [0:255];
+
     initial begin
-        // Create lw instruction
-        core.iram.ram[1000] = 8'h03;
-        core.iram.ram[1001] = 8'hA3;
-        core.iram.ram[1002] = 8'hC4;
-        core.iram.ram[1003] = 8'hFF;
+        $readmemh("instructions.hex", instructions);
+        for (int i = 0; i < 256; i++) begin
+            core.iram.ram[1000 + 4*i]   = instructions[i][7:0];
+            core.iram.ram[1000 + 4*i+1] = instructions[i][15:8];
+            core.iram.ram[1000 + 4*i+2] = instructions[i][23:16];
+            core.iram.ram[1000 + 4*i+3] = instructions[i][31:24];
+        end
 
-        // Create sw instruction
-        core.iram.ram[1004] = 8'h23;
-        core.iram.ram[1005] = 8'hA4;
-        core.iram.ram[1006] = 8'h64;
-        core.iram.ram[1007] = 8'h00;
-
+        core.regfile.registers[5] = 122;
         core.regfile.registers[9] = 778;
         core.dram.ram[774] = 233;
 
@@ -32,6 +31,12 @@ module tb;
         assert (core.dram.ram[786] == 233);
         else $error("FAILED: RESULT: %d", core.dram.ram[786]);
         $display("PASSED: RESULT = %d", core.dram.ram[786]);
+
+        @(posedge clk);
+        #1;
+        assert (core.regfile.registers[4] == 251);
+        else $error("FAILED: RESULT: %d", core.regfile.registers[4]);
+        $display("PASSED: RESULT = %d", core.regfile.registers[4]);
 
         $finish;
     end
