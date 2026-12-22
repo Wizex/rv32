@@ -50,12 +50,18 @@ module core (
     );
     
     always_comb begin
-        // if (instr[6:0] == 'b11) begin
+        if (instr[6:0] == 'b11) begin
             a1 = instr[19:15];
             dram_a = {{20{instr[31]}}, instr[31:20]} + rd1;
             a3 = instr[11:7];
             we3 = 1;
             wd3 = dram_data;
-        // end
+        end else if (instr[6:0] == 7'b0100011) begin
+            a1 = instr[19:15];
+            a2 = instr[24:20];
+            dram_a = {instr[31:25], instr[12:8]} + rd1;
+            dram_wd = rd2;
+            we = 1;
+        end
     end
 endmodule
