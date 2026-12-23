@@ -8,7 +8,8 @@ module core (
         OP_STORE = 7'b0100011,
         OP_RTYPE = 7'b0110011,
         OP_BEQ   = 7'b1100011,
-        OP_ADDI  = 7'b0010011
+        OP_ADDI  = 7'b0010011,
+        OP_JAL   = 7'b1101111
     } opcode_t;
 
     // Program counter
@@ -26,7 +27,7 @@ module core (
     logic [2:0]  funct3;
     logic        funct7_5;
     logic [4:0]  rs1, rs2, rd;
-    logic [31:0] imm_i, imm_s, imm_b;
+    logic [31:0] imm_i, imm_s, imm_b, imm_j;
 
     assign opcode   = opcode_t'(instr[6:0]);
     assign funct3   = instr[14:12];
@@ -37,6 +38,7 @@ module core (
     assign imm_i    = {{20{instr[31]}}, instr[31:20]};
     assign imm_s    = {{20{instr[31]}}, instr[31:25], instr[11:7]};
     assign imm_b    = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
+    assign imm_j    = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
 
     // Register file
     logic        we3;
@@ -96,6 +98,12 @@ module core (
             OP_ADDI: begin
                 we3 = 1'b1;
                 wd3 = rd1 + imm_i;
+            end
+
+            OP_JAL: begin
+                we3 = 1'b1;
+                wd3 = pc + 32'd4;
+                pc_next = pc + imm_j;
             end
 
             OP_BEQ: begin

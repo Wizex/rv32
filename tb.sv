@@ -50,22 +50,39 @@ module tb;
             $display("PASSED: addi positive imm, x8 = %0d", core.regfile.registers[8]);
         else $error("FAILED: addi positive imm, x8 = %0d, expected 346", core.regfile.registers[8]);
 
+        // 1020: beq x4, x5, 8 (not taken)
         @(posedge clk);
         #1;
-        assert (core.pc == 32'd1000)
-            $display("PASSED: beq taken, PC = %0d", core.pc);
-        else $error("FAILED: beq taken, PC = %0d, expected 1000", core.pc);
-
-        core.iram.ram[1000] = 8'h63;
-        core.iram.ram[1001] = 8'h04;
-        core.iram.ram[1002] = 8'h52;
-        core.iram.ram[1003] = 8'h00;
-
-        @(posedge clk);
-        #1;
-        assert (core.pc == 32'd1004)
+        assert (core.pc == 32'd1024)
             $display("PASSED: beq not taken, PC = %0d", core.pc);
-        else $error("FAILED: beq not taken, PC = %0d, expected 1004", core.pc);
+        else $error("FAILED: beq not taken, PC = %0d, expected 1024", core.pc);
+
+        // 1024: beq x4, x4, 8 (taken, skips nop at 1028)
+        @(posedge clk);
+        #1;
+        assert (core.pc == 32'd1032)
+            $display("PASSED: beq taken, PC = %0d", core.pc);
+        else $error("FAILED: beq taken, PC = %0d, expected 1032", core.pc);
+
+        // 1032: jal x1, 8 (forward)
+        @(posedge clk);
+        #1;
+        assert (core.pc == 32'd1040)
+            $display("PASSED: jal forward, PC = %0d", core.pc);
+        else $error("FAILED: jal forward, PC = %0d, expected 1040", core.pc);
+        assert (core.regfile.registers[1] == 32'd1036)
+            $display("PASSED: jal link, x1 = %0d", core.regfile.registers[1]);
+        else $error("FAILED: jal link, x1 = %0d, expected 1036", core.regfile.registers[1]);
+
+        // 1040: jal x10, -4 (backward)
+        @(posedge clk);
+        #1;
+        assert (core.pc == 32'd1036)
+            $display("PASSED: jal backward, PC = %0d", core.pc);
+        else $error("FAILED: jal backward, PC = %0d, expected 1036", core.pc);
+        assert (core.regfile.registers[10] == 32'd1044)
+            $display("PASSED: jal link, x10 = %0d", core.regfile.registers[10]);
+        else $error("FAILED: jal link, x10 = %0d, expected 1044", core.regfile.registers[10]);
 
         $finish;
     end
