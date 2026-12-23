@@ -7,7 +7,8 @@ module core (
         OP_LOAD  = 7'b0000011,
         OP_STORE = 7'b0100011,
         OP_RTYPE = 7'b0110011,
-        OP_BEQ   = 7'b1100011
+        OP_BEQ   = 7'b1100011,
+        OP_ADDI  = 7'b0010011
     } opcode_t;
 
     // Program counter
@@ -90,6 +91,11 @@ module core (
                     3'b111:  wd3 = rd1 & rd2;                         // and
                     default: we3 = 1'b0;                              // not implemented yet
                 endcase
+            end
+
+            OP_ADDI: begin
+                we3 = 1'b1;
+                wd3 = rd1 + imm_i;
             end
 
             OP_BEQ: begin

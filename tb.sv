@@ -40,6 +40,18 @@ module tb;
 
         @(posedge clk);
         #1;
+        assert (core.regfile.registers[7] == 246)
+            $display("PASSED: addi negative imm, x7 = %0d", core.regfile.registers[7]);
+        else $error("FAILED: addi negative imm, x7 = %0d, expected 246", core.regfile.registers[7]);
+
+        @(posedge clk);
+        #1;
+        assert (core.regfile.registers[8] == 346)
+            $display("PASSED: addi positive imm, x8 = %0d", core.regfile.registers[8]);
+        else $error("FAILED: addi positive imm, x8 = %0d, expected 346", core.regfile.registers[8]);
+
+        @(posedge clk);
+        #1;
         assert (core.pc == 32'd1000)
             $display("PASSED: beq taken, PC = %0d", core.pc);
         else $error("FAILED: beq taken, PC = %0d, expected 1000", core.pc);
