@@ -38,6 +38,23 @@ module tb;
         else $error("FAILED: RESULT: %d", core.regfile.registers[4]);
         $display("PASSED: RESULT = %d", core.regfile.registers[4]);
 
+        @(posedge clk);
+        #1;
+        assert (core.pc == 32'd1000)
+            $display("PASSED: beq taken, PC = %0d", core.pc);
+        else $error("FAILED: beq taken, PC = %0d, expected 1000", core.pc);
+
+        core.iram.ram[1000] = 8'h63;
+        core.iram.ram[1001] = 8'h04;
+        core.iram.ram[1002] = 8'h52;
+        core.iram.ram[1003] = 8'h00;
+
+        @(posedge clk);
+        #1;
+        assert (core.pc == 32'd1004)
+            $display("PASSED: beq not taken, PC = %0d", core.pc);
+        else $error("FAILED: beq not taken, PC = %0d, expected 1004", core.pc);
+
         $finish;
     end
 endmodule

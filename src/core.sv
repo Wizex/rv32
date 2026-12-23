@@ -6,7 +6,8 @@ module core (
     typedef enum logic [6:0] {
         OP_LOAD  = 7'b0000011,
         OP_STORE = 7'b0100011,
-        OP_RTYPE = 7'b0110011
+        OP_RTYPE = 7'b0110011,
+        OP_BEQ   = 7'b1100011
     } opcode_t;
 
     // Program counter
@@ -14,7 +15,6 @@ module core (
     logic [31:0] pc_next;
 
     always_ff @(posedge clk) pc <= pc_next;
-    assign pc_next = pc + 32'd4;
 
     // Instruction memory
     logic [31:0] instr;
@@ -25,7 +25,7 @@ module core (
     logic [2:0]  funct3;
     logic        funct7_5;
     logic [4:0]  rs1, rs2, rd;
-    logic [31:0] imm_i, imm_s;
+    logic [31:0] imm_i, imm_s, imm_b;
 
     assign opcode   = opcode_t'(instr[6:0]);
     assign funct3   = instr[14:12];
@@ -35,6 +35,7 @@ module core (
     assign rd       = instr[11:7];
     assign imm_i    = {{20{instr[31]}}, instr[31:20]};
     assign imm_s    = {{20{instr[31]}}, instr[31:25], instr[11:7]};
+    assign imm_b    = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
 
     // Register file
     logic        we3;
@@ -56,6 +57,7 @@ module core (
 
     // Control and datapath
     always_comb begin
+        pc_next = pc + 32'd4;
         we3     = 1'b0;
         we      = 1'b0;
         a1      = rs1;
@@ -88,6 +90,12 @@ module core (
                     3'b111:  wd3 = rd1 & rd2;                         // and
                     default: we3 = 1'b0;                              // not implemented yet
                 endcase
+            end
+
+            OP_BEQ: begin
+                if (rd1 == rd2) begin
+                    pc_next = pc + imm_b;
+                end
             end
 
             default: ; 
