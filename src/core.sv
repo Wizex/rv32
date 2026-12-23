@@ -54,6 +54,18 @@ module core (
         .wd(dram_wd), .rd(dram_data)
     );
 
+    logic [2:0] alu_c;
+    logic z;
+    assign alu_c = opcode
+
+    alu alu(
+        .c(alu_c),
+        .src_a(rd1),
+        .src_b(rd2),
+        .z(z),
+        .r(wd3)
+    );
+
     // Control and datapath
     always_comb begin
         we3     = 1'b0;
