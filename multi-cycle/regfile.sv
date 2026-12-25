@@ -12,7 +12,7 @@ module regfile (
 
     always_ff @(posedge clk) begin
         if (we3) begin
-            mem[a3] = wd3;
+            mem[a3] <= wd3;
         end
     end
 

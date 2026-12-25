@@ -9,10 +9,10 @@ module ram (
 
     always_ff @(posedge clk) begin
         if (we) begin
-            mem[a] = wd[7:0];
-            mem[a + 1] = wd[15:8];
-            mem[a + 2] = wd[23:16];
-            mem[a + 3] = wd[31:24];
+            mem[a] <= wd[7:0];
+            mem[a + 1] <= wd[15:8];
+            mem[a + 2] <= wd[23:16];
+            mem[a + 3] <= wd[31:24];
         end
     end
 
