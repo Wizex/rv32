@@ -3,6 +3,7 @@ module core (
 );
     logic [31:0] result;
 
+    // PC
     logic pc_write;
     logic [31:0] pc;
     logic [31:0] pc_next;
@@ -16,13 +17,14 @@ module core (
     end
     assign pc_next = result;
 
+    // RAM
     logic [31:0] adr, alu_out;
     logic we;
     logic [31:0] wd, ram_rd;
     logic adr_src;
-
     assign adr = adr_src == 0 ? pc : alu_out;
-
+    logic mem_write;
+    assign we = mem_write;
     ram ram(
         .clk(clk),
         .we(we),
@@ -47,12 +49,13 @@ module core (
     end
 
     logic [6:0] opcode;
-    logic [4:0] rd, rs1;
+    logic [4:0] rd, rs1, rs2;
     logic [31:7] imm;
     logic [2:0] funct3;
     assign opcode = instr[6:0];
     assign rd     = instr[11:7];
     assign rs1    = instr[19:15];
+    assign rs2    = instr[24:20];
     assign imm    = instr[31:7];
     assign funct3 = instr[14:12];
 
@@ -63,6 +66,7 @@ module core (
     assign wd3 = result;
     assign a3 = rd;
     assign a1 = rs1;
+    assign a2 = rs2;
 
     regfile regs(
         .clk(clk),
@@ -75,15 +79,22 @@ module core (
         .rd2(rd2)
     );
 
+    logic [31:0] write_data;
+    always_ff @(posedge clk) begin
+        write_data <= rd2;
+    end
+    assign wd = write_data;
+
     logic [31:0] a;
     always_ff @(posedge clk) begin
         a <= rd1;
     end
 
     logic [31:0] imm_ext;
+    logic [1:0] imm_src = 2'b00;
     extend ext(
         .imm(imm),
-        .imm_src(2'b00),  // I-type (lw); to be driven by the control unit
+        .imm_src(imm_src),  // I-type (lw); to be driven by the control unit
         .imm_ext(imm_ext)
     );
 
