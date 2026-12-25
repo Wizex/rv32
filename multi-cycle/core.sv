@@ -34,11 +34,12 @@ module core (
     );
 
     // Instruction
-    logic [31:0] instr;
+    logic [31:0] instr, old_pc;
     logic ir_write;
     always_ff @(posedge clk) begin
         if (ir_write) begin
             instr <= ram_rd;
+            old_pc <= pc;
         end
     end
 
@@ -48,6 +49,7 @@ module core (
         data <= ram_rd;
     end
 
+    // Decoding
     logic [6:0] opcode;
     logic [4:0] rd, rs1, rs2;
     logic [31:7] imm;
@@ -59,6 +61,7 @@ module core (
     assign imm    = instr[31:7];
     assign funct3 = instr[14:12];
 
+    // Registers
     logic we3;
     logic [4:0] a1, a2, a3;
     logic [31:0] wd3, rd1, rd2;
@@ -90,11 +93,12 @@ module core (
         a <= rd1;
     end
 
+    // Extend
     logic [31:0] imm_ext;
     logic [1:0] imm_src = 2'b00;
     extend ext(
         .imm(imm),
-        .imm_src(imm_src),  // I-type (lw); to be driven by the control unit
+        .imm_src(imm_src),
         .imm_ext(imm_ext)
     );
 
@@ -104,6 +108,7 @@ module core (
     always_comb begin
         case (alu_src_a_ctr)
             2'b00: alu_src_a = pc;
+            2'b01: alu_src_a = old_pc;
             2'b10: alu_src_a = a;
         endcase
     end
@@ -113,19 +118,22 @@ module core (
     logic [31:0] alu_src_b;
     always_comb begin
         case (alu_src_b_ctr)
+            2'b00: alu_src_b = write_data;
             2'b01: alu_src_b = imm_ext;
             2'b10: alu_src_b = 4;
         endcase
     end
 
     // ALU
+    logic zero;
     logic [31:0] alu_r;
     logic [2:0] alu_ctr = 3'b000;
     alu alu(
         .ctr(alu_ctr),
         .src_a(alu_src_a),
         .src_b(alu_src_b),
-        .r(alu_r)
+        .r(alu_r),
+        .zero(zero)
     );
 
     // ALU out register
