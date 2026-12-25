@@ -1,49 +1,67 @@
 module core (
     input logic clk
 );
+    logic [31:0] result;
+
+    logic pc_write;
     logic [31:0] pc;
     logic [31:0] pc_next;
     logic en;
+    assign en = pc_write;
 
     always_ff @(posedge clk) begin
         if (en) begin
             pc <= pc_next;
         end
     end
-    assign pc_next = pc + 32'd4;
+    assign pc_next = result;
 
+    logic [31:0] adr, alu_out;
     logic we;
-    logic [31:0] wd, rd;
+    logic [31:0] wd, ram_rd;
+    logic adr_src;
+
+    assign adr = adr_src == 0 ? pc : alu_out;
+
     ram ram(
         .clk(clk),
         .we(we),
-        .a(pc),
+        .a(adr),
         .wd(wd),
-        .rd(rd)
+        .rd(ram_rd)
     );
 
+    // Instruction
     logic [31:0] instr;
     logic ir_write;
     always_ff @(posedge clk) begin
         if (ir_write) begin
-            instr <= rd;
+            instr <= ram_rd;
         end
+    end
+
+    // Data
+    logic [31:0] data;
+    always_ff @(posedge clk) begin
+        data <= ram_rd;
     end
 
     logic [6:0] opcode;
     logic [4:0] rd, rs1;
-    logic [11:0] imm_i;
+    logic [31:7] imm;
     logic [2:0] funct3;
     assign opcode = instr[6:0];
     assign rd     = instr[11:7];
     assign rs1    = instr[19:15];
-    assign imm_i  = instr[31:20];
+    assign imm    = instr[31:7];
     assign funct3 = instr[14:12];
 
     logic we3;
     logic [4:0] a1, a2, a3;
     logic [31:0] wd3, rd1, rd2;
 
+    assign wd3 = result;
+    assign a3 = rd;
     assign a1 = rs1;
 
     regfile regs(
@@ -64,9 +82,54 @@ module core (
 
     logic [31:0] imm_ext;
     extend ext(
-        .imm(imm_i),
-        .imm_src(0),
+        .imm(imm),
+        .imm_src(2'b00),  // I-type (lw); to be driven by the control unit
         .imm_ext(imm_ext)
     );
+
+    // ALU source A
+    logic [1:0] alu_src_a_ctr;
+    logic [31:0] alu_src_a;
+    always_comb begin
+        case (alu_src_a_ctr)
+            2'b00: alu_src_a = pc;
+            2'b10: alu_src_a = a;
+        endcase
+    end
+
+    // ALU source B
+    logic [1:0] alu_src_b_ctr;
+    logic [31:0] alu_src_b;
+    always_comb begin
+        case (alu_src_b_ctr)
+            2'b01: alu_src_b = imm_ext;
+            2'b10: alu_src_b = 4;
+        endcase
+    end
+
+    // ALU
+    logic [31:0] alu_r;
+    logic [2:0] alu_ctr = 3'b000;
+    alu alu(
+        .ctr(alu_ctr),
+        .src_a(alu_src_a),
+        .src_b(alu_src_b),
+        .r(alu_r)
+    );
+
+    // ALU out register
+    always_ff @(posedge clk) begin
+        alu_out <= alu_r; 
+    end
+
+    // Result source
+    logic [1:0] result_src;
+    always_comb begin
+        case (result_src)
+            2'b00: result = alu_out;
+            2'b01: result = data;
+            2'b10: result = alu_r;
+        endcase
+    end
 
 endmodule
