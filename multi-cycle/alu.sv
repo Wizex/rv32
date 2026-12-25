@@ -4,7 +4,9 @@ module alu (
     input logic [31:0] src_b,
     output logic [31:0] r
 );
-    case (ctr)
-        
-    endcase
+    always_comb begin
+        case (ctr)
+            3'b000: r = src_a + src_b;
+        endcase
+    end
 endmodule
