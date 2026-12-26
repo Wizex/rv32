@@ -4,7 +4,13 @@ typedef enum logic [2:0] STATE {
     MEM_ADR,
     MEM_READ,
     MEM_WB,
+    MEM_WRITE
 } state_t;
+
+enum logic [6:0] OP {
+    LW = 7'b0000011,
+    SW = 7'b0100011
+};
 
 module controller (
     input logic clk,
@@ -43,15 +49,17 @@ module controller (
             pc_update = 1;
             next_state = DECODE;
         end else if (state == DECODE) begin
-            if (op == 7'b0000011) begin
+            if (op == LW || op == SW) begin
                 next_state = MEM_ADR;
             end
         end else if (state == MEM_ADR) begin
             alu_src_a = 2'b10;
             alu_src_b = 2'b01;
             alu_op = 2'b00;
-            if (op == 7'b0000011) begin
+            if (op == LW) begin
                 next_state = MEM_READ;
+            end else if (op == SW) begin
+                next_state = MEM_WRITE;
             end
         end else if (state == MEM_READ) begin
             result_src = 2'b00;
@@ -61,6 +69,11 @@ module controller (
             result_src = 2'b01;
             reg_write = 1;
             next_state = FETCH;
+        end else if (state == MEM_WRITE) begin
+            alu_op = 2'b00;
+            adr_src = 1;
+            mem_write = 1;
+            state = FETCH;
         end
     end
 
