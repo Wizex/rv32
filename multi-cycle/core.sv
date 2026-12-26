@@ -3,15 +3,24 @@ module core (
 );
     logic [31:0] result;
 
-    // PC
+    // Controller
     logic pc_write;
+    logic adr_src;
+    logic mem_write;
+    logic ir_write;
+    logic [1:0] result_src;
+    logic [2:0] alu_ctr;
+    logic [1:0] alu_src_a_ctr;
+    logic [1:0] alu_src_b_ctr;
+    logic [1:0] imm_src;
+    logic reg_write;
+
+    // PC
     logic [31:0] pc;
     logic [31:0] pc_next;
-    logic en;
-    assign en = pc_write;
 
     always_ff @(posedge clk) begin
-        if (en) begin
+        if (pc_write) begin
             pc <= pc_next;
         end
     end
@@ -19,15 +28,11 @@ module core (
 
     // RAM
     logic [31:0] adr, alu_out;
-    logic we;
     logic [31:0] wd, ram_rd;
-    logic adr_src;
     assign adr = adr_src == 0 ? pc : alu_out;
-    logic mem_write;
-    assign we = mem_write;
     ram ram(
         .clk(clk),
-        .we(we),
+        .we(mem_write),
         .a(adr),
         .wd(wd),
         .rd(ram_rd)
@@ -35,7 +40,6 @@ module core (
 
     // Instruction
     logic [31:0] instr, old_pc;
-    logic ir_write;
     always_ff @(posedge clk) begin
         if (ir_write) begin
             instr <= ram_rd;
@@ -60,9 +64,27 @@ module core (
     assign rs2    = instr[24:20];
     assign imm    = instr[31:7];
     assign funct3 = instr[14:12];
+    assign funct7 = instr[31:25];
+
+    // Control unit
+    controller contoller(
+        .clk(clk),
+        .op(opcode),
+        .funct3(funct3),
+        .funct7(funct7[6]),
+        .pc_write(pc_write),
+        .adr_src(adr_src),
+        .mem_write(mem_write),
+        .ir_write(ir_write),
+        .result_src(result_src),
+        .alu_ctr(alu_ctr),
+        .alu_src_a(alu_src_a_ctr),
+        .alu_src_b(alu_src_b_ctr),
+        .imm_src(imm_src),
+        .reg_write(reg_write)
+    );
 
     // Registers
-    logic we3;
     logic [4:0] a1, a2, a3;
     logic [31:0] wd3, rd1, rd2;
 
@@ -73,7 +95,7 @@ module core (
 
     regfile regs(
         .clk(clk),
-        .we3(we3),
+        .we3(reg_write),
         .a1(a1),
         .a2(a2),
         .a3(a3),
@@ -95,7 +117,6 @@ module core (
 
     // Extend
     logic [31:0] imm_ext;
-    logic [1:0] imm_src = 2'b00;
     extend ext(
         .imm(imm),
         .imm_src(imm_src),
@@ -103,7 +124,6 @@ module core (
     );
 
     // ALU source A
-    logic [1:0] alu_src_a_ctr;
     logic [31:0] alu_src_a;
     always_comb begin
         case (alu_src_a_ctr)
@@ -114,7 +134,6 @@ module core (
     end
 
     // ALU source B
-    logic [1:0] alu_src_b_ctr;
     logic [31:0] alu_src_b;
     always_comb begin
         case (alu_src_b_ctr)
@@ -127,7 +146,6 @@ module core (
     // ALU
     logic zero;
     logic [31:0] alu_r;
-    logic [2:0] alu_ctr = 3'b000;
     alu alu(
         .ctr(alu_ctr),
         .src_a(alu_src_a),
@@ -142,7 +160,6 @@ module core (
     end
 
     // Result source
-    logic [1:0] result_src;
     always_comb begin
         case (result_src)
             2'b00: result = alu_out;
